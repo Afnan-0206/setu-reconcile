@@ -74,6 +74,7 @@ setu-reconcile/
    npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000) and click **🚀 Try Demo** or press `Ctrl + D`!
+   Try it on https://setu-reconcile.vercel.app/ 
 
 3. Build Verification (Zero Warnings):
    ```bash
