@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react';
+
+/**
+ * Hook to detect page scroll state for sticky navbar blur effects.
+ */
+export function useScroll(threshold = 20) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > threshold);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [threshold]);
+
+  return scrolled;
+}
