@@ -1,18 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card } from './Card';
-import { Badge } from './Badge';
-import {
-  ArrowRight,
-  CheckCircle2,
-  FileText,
-  Info,
-  QrCode,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { ArrowRight, FileText, ReceiptText } from 'lucide-react';
 
 interface DemoItem {
   id: string;
@@ -48,7 +37,7 @@ const DEMO_MATCHES: DemoItem[] = [
       'Amount matched exactly (₹8,500.00)',
       'Name similarity 92% ("Rahul Sharma" → "M/s Sharma Traders")',
       'Date within 24 hours (14 Oct vs 15 Oct)',
-      'UPI VPA handle validated',
+      'Payer handle included in the example record',
     ],
   },
   {
@@ -91,166 +80,58 @@ const DEMO_MATCHES: DemoItem[] = [
   },
 ];
 
+
 export function ReconciliationPreviewCard() {
   const [selectedId, setSelectedId] = useState<string>('demo-1');
   const activeItem = DEMO_MATCHES.find((item) => item.id === selectedId) || DEMO_MATCHES[0];
-
+  const partial = activeItem.invoiceAmount !== activeItem.upiAmount;
   return (
-    <Card variant="gradient" className="w-full max-w-5xl mx-auto border-emerald-500/30 p-4 sm:p-6 lg:p-8 shadow-2xl shadow-emerald-950/20">
-      {/* Top Banner Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              Live Reconciliation Preview
-              <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono font-medium border border-emerald-500/20">
-                Interactive Engine
-              </span>
-            </h3>
-            <p className="text-xs text-slate-400">
-              See how Setu extracts, matches, and explains UPI bank statements against invoices.
-            </p>
-          </div>
+    <section className="w-full bg-white border border-[#d0d8cb] rounded-xl p-4 sm:p-6 lg:p-8" aria-labelledby="example-title">
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-5 border-b border-[#e1e6db]">
+        <div>
+          <span className="text-xs font-bold text-[#386749] uppercase tracking-wide">Sample data · Not a live result</span>
+          <h2 id="example-title" className="text-xl font-bold text-[#24332a] mt-1">See how a match is explained</h2>
+          <p className="text-sm mt-1 text-[#526454]">Choose an example to compare the invoice and payment records and their stated matching signals.</p>
         </div>
-
-        {/* Tab Selector */}
-        <div className="flex items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
-          {DEMO_MATCHES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSelectedId(item.id)}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150',
-                selectedId === item.id
-                  ? 'bg-emerald-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-              )}
-            >
+        <div className="flex flex-wrap gap-2 shrink-0" role="group" aria-label="Choose example invoice">
+          {DEMO_MATCHES.map(item => (
+            <button key={item.id} type="button" aria-pressed={selectedId === item.id} onClick={() => setSelectedId(item.id)}
+              className={`min-h-11 px-3 rounded-lg border text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#205c3e] ${selectedId === item.id ? 'bg-[#205c3e] text-white border-[#205c3e]' : 'text-[#205c3e] border-[#aab9a7] bg-white hover:bg-[#e8efe5]'}`}>
               {item.invoiceNo}
             </button>
           ))}
         </div>
       </div>
-
-      {/* Main Grid: Invoice <-> Match <-> UPI */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-6 items-center">
-        {/* Left Side: Invoice Entity */}
-        <div className="md:col-span-4 bg-slate-950/80 rounded-2xl p-5 border border-slate-800/80 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-sky-400" />
-              Expected Invoice
-            </span>
-            <span className="text-xs px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 font-mono border border-sky-500/20 font-bold">
-              {activeItem.invoiceNo}
-            </span>
-          </div>
-
-          <div className="pt-2 flex flex-col">
-            <span className="text-2xl font-black text-white font-mono tracking-tight">
-              {activeItem.invoiceAmount}
-            </span>
-            <span className="text-sm font-semibold text-slate-200 mt-1">
-              {activeItem.invoiceCustomer}
-            </span>
-            <span className="text-xs text-slate-400 mt-0.5">
-              Issued: {activeItem.invoiceDate}
-            </span>
-          </div>
-
-          <div className="pt-3 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Ledger Status</span>
-            <span className="text-amber-400 font-medium">Pending Match</span>
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_0.65fr_1fr] gap-3 sm:gap-4 py-5 items-stretch" aria-live="polite">
+        <div className="min-w-0 rounded-lg bg-[#f5f4ed] border border-[#dde2d6] p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#526454]"><FileText className="w-4 h-4" aria-hidden="true" /> Expected invoice</p>
+          <p className="text-2xl font-bold text-[#24332a] mt-3 tabular-nums">{activeItem.invoiceAmount}</p>
+          <p className="font-medium text-[#24332a] break-words">{activeItem.invoiceCustomer}</p>
+          <p className="text-sm text-[#526454] mt-2">{activeItem.invoiceNo} · {activeItem.invoiceDate}</p>
+        </div>
+        <div className="flex items-center justify-center gap-2 md:block text-center rounded-lg border border-[#d6e1cf] bg-[#e8efe5] p-4">
+          <ArrowRight className="w-5 h-5 text-[#205c3e] mx-auto hidden md:block mb-2" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-[#205c3e]">{partial ? 'Partial payment' : 'Match candidate'}</p>
+            <p className="text-3xl font-bold text-[#205c3e] tabular-nums mt-1">{activeItem.matchScore}%</p>
+            <p className="text-xs text-[#526454] mt-1">Illustrative score</p>
           </div>
         </div>
-
-        {/* Center: Match Indicator & Score Badge */}
-        <div className="md:col-span-4 flex flex-col items-center justify-center gap-3 py-2">
-          <div className="flex items-center gap-2 text-slate-500">
-            <div className="h-px w-12 bg-slate-800" />
-            <ArrowRight className="w-4 h-4 text-emerald-400 animate-pulse" />
-            <div className="h-px w-12 bg-slate-800" />
-          </div>
-
-          {/* Match Score Display */}
-          <div className="flex flex-col items-center bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-4 w-full text-center shadow-lg shadow-emerald-500/5">
-            <Badge tier={activeItem.tier} variant="tier" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
-              {activeItem.tier} MATCH
-            </Badge>
-            <span className="text-3xl font-black text-emerald-400 font-mono mt-2 tracking-tight">
-              {activeItem.matchScore}%
-            </span>
-            <span className="text-[11px] font-medium text-slate-400 mt-0.5">
-              AI Confidence Score
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 text-slate-500">
-            <div className="h-px w-12 bg-slate-800" />
-            <ArrowRight className="w-4 h-4 text-emerald-400 animate-pulse" />
-            <div className="h-px w-12 bg-slate-800" />
-          </div>
-        </div>
-
-        {/* Right Side: UPI Payment Entity */}
-        <div className="md:col-span-4 bg-slate-950/80 rounded-2xl p-5 border border-slate-800/80 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-              Received UPI Payment
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono border border-emerald-500/20 font-bold">
-              BANK CREDIT
-            </span>
-          </div>
-
-          <div className="pt-2 flex flex-col">
-            <span className="text-2xl font-black text-emerald-400 font-mono tracking-tight">
-              {activeItem.upiAmount}
-            </span>
-            <span className="text-sm font-semibold text-slate-200 mt-1">
-              {activeItem.upiPayer}
-            </span>
-            <span className="text-xs text-slate-400 font-mono mt-0.5">
-              VPA: {activeItem.upiVpa}
-            </span>
-          </div>
-
-          <div className="pt-3 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
-            <span>UTR: {activeItem.upiUtr}</span>
-            <span>{activeItem.upiDate}</span>
-          </div>
+        <div className="min-w-0 rounded-lg bg-[#f5f4ed] border border-[#dde2d6] p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#526454]"><ReceiptText className="w-4 h-4" aria-hidden="true" /> Received payment</p>
+          <p className="text-2xl font-bold text-[#24332a] mt-3 tabular-nums">{activeItem.upiAmount}</p>
+          <p className="font-medium text-[#24332a] break-words">{activeItem.upiPayer}</p>
+          <p className="text-sm text-[#526454] mt-2">{activeItem.upiDate}</p>
+          <p className="text-xs text-[#526454] break-all">Ref: {activeItem.upiUtr}</p>
         </div>
       </div>
-
-      {/* Bottom Box: Transparent Reasoning Breakdown */}
-      <div className="mt-6 pt-5 border-t border-slate-800/80 bg-slate-950/40 rounded-2xl p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-            <Info className="w-4 h-4 text-emerald-400" />
-            Transparent AI Reasoning & Evidence
-          </span>
-          <span className="text-[11px] text-slate-400 font-mono">
-            Rule + Fuzzy Score
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {activeItem.reasons.map((reason, idx) => (
-            <div
-              key={idx}
-              className="flex items-start gap-2.5 text-xs text-slate-200 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/60"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{reason}</span>
-            </div>
-          ))}
-        </div>
+      <div className="border-t border-[#e1e6db] pt-4">
+        <h3 className="text-base font-semibold text-[#24332a]">Why this match was suggested</h3>
+        <ul className="grid sm:grid-cols-2 gap-2 mt-3">
+          {activeItem.reasons.map(reason => <li key={reason} className="text-sm text-[#425447] flex items-start gap-2"><span className="text-[#205c3e] font-bold" aria-hidden="true">·</span><span>{reason}</span></li>)}
+        </ul>
+        <p className="mt-4 text-xs text-[#526454]">Example only. Match scores are recommendations; check the source records before settling an invoice.</p>
       </div>
-    </Card>
+    </section>
   );
 }

@@ -1,89 +1,61 @@
-# Setu — Autonomous AI Payment Reconciliation Platform
+# Setu — Payment reconciliation
 
-> **The 6-Second Autonomous UPI Payment & Invoice Reconciliation Engine for Indian MSMEs**
+Setu is a prototype for matching UPI or bank payment records against invoice ledgers. It helps Indian small-business owners understand which invoices appear paid, which payments need review, and why the matching engine reached a decision.
 
-Setu is an autonomous, explainable AI platform engineered for Indian Micro, Small, and Medium Enterprises (MSMEs). It ingests raw UPI bank statements (HDFC, ICICI, SBI, Axis, Paytm, Google Pay) and invoice ledgers, automatically resolves matches with **7-Node Decision Tree Explainability**, acts like a **Chartered Accountant AI Agent**, and generates audit-ready reports in seconds.
+## What you can do
 
----
+- Load the built-in synthetic demo, upload supported CSV files or paste transaction and invoice text.
+- Parse and normalize payment/invoice data through a rule-based reconciliation pipeline.
+- Rank candidate matches using amount, date, customer-name and reference signals.
+- Inspect match confidence, duplicate flags, partial or split-payment suggestions, and unmatched records.
+- Review the explainability panel and accounting suggestions.
+- Export the available ledger/report formats as CSV or JSON, or print a report.
 
-## 🚀 Hackathon Presentation & Story-Driven Demo
+Setu aims to assist a human reviewer. It does not initiate payments, connect directly to a bank account, modify ERP records, or certify financial/audit compliance.
 
-### The Story:
-> *"A shop owner in Jaipur receives 50 UPI payments every day across PhonePe, Paytm, and Google Pay with vague narrations like `UPI/8899/RAHUL`. Matching these against 48 open invoices manually takes 45 minutes every evening. Setu automates this in 6 seconds with 100% transparent decision tree reasoning and actionable accountant advice."*
+## Quick start
 
-### Key Highlights:
-- ⚡ **1-Click Flawless Demo (`🚀 Try Demo`)**: Featured instant demo execution running real benchmark dataset through the full 8-stage pipeline.
-- 🤖 **AI Chartered Accountant Review Agent**: Generates human-like accountant assessments (*"Amount differs by ₹50. Invoice due yesterday. Payer name similarity 96%. Recommendation: Approve as cash discount"*).
-- 🌲 **7-Node Explainability Decision Tree**: Visualizes deterministic steps (`Amount Match` → `Name Match` → `Date Match` → `Narration Match` → `Invoice Reference` → `Duplicate Check` → `Final Decision`).
-- 📊 **Real-Time Analytics Dashboard**: SVG/Tailwind charts for Confidence Distribution, Status Breakdown, Stage Latency, and Top Matching Signals.
-- 💡 **Smart Business Insights**: Executive insights flagging duplicate UTR credits, open balances, and payment delays.
-- 🔄 **Interactive Impact Preview**: "What if I approve this?" real-time ERP simulation showing invoice status transition from `OPEN` to `PAID`.
-- 🖨️ **Printable Audit PDF & Timestamped Exports**: Download structured CSV, JSON, or print official PDF audit certificates.
-- ⌨️ **Power-User Keyboard Shortcuts**: `Ctrl+D` (Demo), `Ctrl+U` (Upload), `Ctrl+E` (Export), `Esc` (Clear Selection), `?` (Shortcuts Help).
-
----
-
-## 🛠️ Architecture & Tech Stack
-
-- **Framework**: [Next.js 15 App Router](https://nextjs.org/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/) (Strict Mode)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-
-```
-setu-reconcile/
-├── docs/                        # Complete Engineering & Judging Suite
-│   ├── PRD.md                   # Product Requirements Document
-│   ├── architecture.md          # System Architecture & Flow Diagrams
-│   ├── workflow.md              # 8-Stage Agent Pipeline Specification
-│   ├── matching-algorithm.md    # Multi-Tier Scoring Formulas & Weights
-│   ├── explainability.md        # 7-Node Decision Tree Specification
-│   ├── evaluation.md            # Benchmark Metrics & Ground Truth Suite
-│   └── demo-script.md           # Story-Driven Hackathon Pitch Script
-├── src/
-│   ├── app/                     # Next.js App Router & API Endpoints (/api/reconcile, /api/demo, /api/health)
-│   ├── components/              # Modular Production Components
-│   │   ├── layout/              # Container, Layout
-│   │   ├── ui/                  # Hero, BeforeAfterBanner, KeyboardShortcutsModal
-│   │   ├── pipeline/            # Live 8-Stage Pipeline Animation
-│   │   ├── upload/              # Drag & Drop / File Picker / Text Paste Workspace
-│   │   ├── ledger/              # KpiDashboard, SmartBusinessInsights, AnalyticsDashboard, LedgerTable, ReportModal
-│   │   └── agent/               # ExplainabilityPanel, AiAccountantReviewCard, ImpactPreviewCard, UnmatchedDiagnosticCard
-│   ├── lib/                     # Domain Types & Engines
-│   │   ├── explainability/      # 7-Node Decision Tree Graph Generator
-│   │   ├── matcher/             # Multi-Signal Scoring Engine (Jaro-Winkler, Levenshtein, Token Overlap)
-│   │   ├── parser/              # Bank CSV & SMS Text Ingestion Parser
-│   │   └── types/               # Strict Domain Interfaces
-│   └── hooks/                   # Custom Hooks (useReconciliationSession, useKeyboardShortcuts)
+```sh
+npm ci
+npm run dev
 ```
 
----
+Open **http://localhost:3000** and select **Try Demo**. For your own test data, use synthetic or redacted transaction records and an invoice ledger.
 
-## 🚀 Quickstart
+## What happens to the data
 
-1. Clone & Install:
-   ```bash
-   git clone https://github.com/Afnan-0206/setu-reconcile.git
+1. Parse and normalize input.
+2. Validate data structure, dates, amounts and duplicate references.
+3. Score candidate transaction–invoice matches.
+4. Assign confidence tiers and review recommendations.
+5. Build the ledger, explainability details and analytics.
+6. Inspect or export results.
 
-   cd setu-reconcile
-   npm install
-   ```
+The Next.js and TypeScript application includes API handlers, modular parsing and matching engines, a reviewer and ledger/report UI.
 
-2. Run Local Development Server:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) and click **🚀 Try Demo** or press `Ctrl + D`!
-   Try it on https://setu-reconcile.vercel.app/ 
+| File/folder | Purpose |
+| --- | --- |
+| [src/app/api/](src/app/api/) | API entry points |
+| [src/lib/parser/](src/lib/parser/) | CSV and pasted input parsing |
+| [src/lib/matcher/](src/lib/matcher/) | Multi-signal matching and split matching |
+| [src/lib/reviewer/](src/lib/reviewer/) | Review rationale and recommendations |
+| [src/lib/ledger/](src/lib/ledger/) | Reconciliation ledger |
+| [src/components/ledger/](src/components/ledger/) | Reporting and analytics UI |
 
-3. Build Verification (Zero Warnings):
-   ```bash
-   npm run lint
-   npm run build
-   ```
+For detailed implementation, see [architecture](docs/architecture.md), [API contract](docs/api-contract.md), [matching algorithm](docs/matching-algorithm.md), [workflow](docs/workflow.md), and [evaluation](docs/evaluation.md).
 
----
+## Verification
 
-## 📄 License
-MIT License. Engineered for Indian MSMEs with precision engineering.
-# setu-reconcile
+```sh
+npm run lint
+npm run build
+```
+
+[src/lib/__tests__/pipeline.test.ts](src/lib/__tests__/pipeline.test.ts) contains pipeline, parser, normalization and benchmark test functions. A repeatable package-level test command is still needed. Demo speed and match rates depend on dataset characteristics; they are not guaranteed on arbitrary imported data.
+
+## Current limits
+
+- Matching is deterministic/scoring-based; accountant-like text is a recommendation rather than a qualified accountant's advice.
+- Split-payment matches need stronger cross-customer and ambiguity safeguards. See [the matching regression roadmap](https://github.com/Afnan-0206/setu-reconcile/issues/1).
+- CSV and JSON exports are not a substitute for official accounting records; check entries against source records before using them.
+- Use only redacted data outside a trusted local environment. No live bank/UPI integration or compliance certification is claimed.
