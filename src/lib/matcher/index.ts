@@ -400,90 +400,89 @@ export function findSplitMatches(
   const matchedTxIds = new Set<string>();
   const matchedInvIds = new Set<string>();
 
-  // 1. One-to-Many Split Detection (1 Transaction -> Multiple Invoices)
-  for (const tx of unmatchedTransactions) {
-    if (matchedTxIds.has(tx.id)) continue;
-
-    let availableInvoices = unmatchedInvoices.filter((inv) => !matchedInvIds.has(inv.id));
-    if (availableInvoices.length < 2) continue;
-
-    // Filter available invoices by matching name tokens if pool is large
-    if (availableInvoices.length > 30) {
-      const filtered = availableInvoices.filter((inv) =>
-        inv.nameTokens.some((t) => tx.nameTokens.includes(t))
-      );
-      if (filtered.length >= 2) availableInvoices = filtered;
-      else availableInvoices = availableInvoices.slice(0, 30);
-    }
-
-    // Search pairs of invoices that sum to tx.amount
-    for (let i = 0; i < availableInvoices.length; i++) {
-      for (let j = i + 1; j < availableInvoices.length; j++) {
-        const invA = availableInvoices[i];
-        const invB = availableInvoices[j];
-        const sumAmount = invA.amount + invB.amount;
-
-        if (Math.abs(tx.amount - sumAmount) <= 1.0) {
-          oneToMany.push({
-            entryId: `split_12m_${tx.id}_${invA.id}_${invB.id}`,
-            transaction: tx,
-            matchedInvoices: [invA, invB],
-            totalInvoiceAmount: sumAmount,
-            transactionAmount: tx.amount,
-            confidenceScore: 0.94,
-            explanation: `Split Payment Settlement: Transaction of ₹${tx.amount.toLocaleString()} settles open invoices ${invA.invoiceNumber} (₹${invA.amount.toLocaleString()}) & ${invB.invoiceNumber} (₹${invB.amount.toLocaleString()})`,
-          });
-          matchedTxIds.add(tx.id);
-          matchedInvIds.add(invA.id);
-          matchedInvIds.add(invB.id);
-          break;
-        }
+  // Enumerate all plausible splits first. A shared transaction or invoice is
+  // ambiguous across both directions, so leave every conflicting group unmatched
+  // for manual review rather than letting ordering decide which one wins.
+  const txs = [...unmatchedTransactions].sort((a, b) => a.id.localeCompare(b.id));
+  const invs = [...unmatchedInvoices].sort((a, b) => a.id.localeCompare(b.id));
+  type Group = { txs: NormalizedTransaction[]; invs: NormalizedInvoice[] };
+  const groups: Group[] = [];
+  const validAmount = (amount: number) => Number.isFinite(amount) && amount > 0;
+  const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+  const plausible = (tx: NormalizedTransaction, inv: NormalizedInvoice) => {
+    if (!tx.isCredit || inv.status !== 'OPEN' || !validAmount(tx.amount) ||
+        !validAmount(inv.amount) || !validDate(tx.isoDate) || !validDate(inv.isoDate)) return false;
+    if (daysDifference(tx.isoDate, inv.isoDate) > DEFAULT_SCORING_PROFILE.dateProximityMaxDays) return false;
+    const txName = tx.cleanPayerName.trim().toLowerCase();
+    const invName = inv.cleanCustomerName.trim().toLowerCase();
+    const generic = new Set(['', 'upi customer', 'm/s customer', 'customer', 'unknown']);
+    const sameName = !generic.has(txName) && txName === invName;
+    const sameVpa = Boolean(tx.extractedVpa && inv.extractedVpa &&
+      tx.extractedVpa.toLowerCase() === inv.extractedVpa.toLowerCase());
+    const reference = inv.invoiceNumber.trim().toLowerCase();
+    const narration = tx.normalizedNarration.toLowerCase();
+    // Exact bounded reference; INV-12 must not match INV-123.
+    const refTokens = reference.split(/[^a-z0-9]+/).filter(Boolean);
+    const narrationTokens = narration.split(/[^a-z0-9]+/).filter(Boolean);
+    const sameRef = reference.length >= 3 && refTokens.length > 0 &&
+      narrationTokens.some((_, i) => refTokens.every((token, j) => narrationTokens[i + j] === token));
+    return sameName || sameVpa || sameRef;
+  };
+  const pairSum = <T extends { id: string; amount: number }>(
+    target: number, pool: T[], emit: (a: T, b: T) => void
+  ) => {
+    // Ordered amount search avoids arbitrary truncation at 30 records.
+    const sorted = [...pool].sort((a, b) => a.amount - b.amount || a.id.localeCompare(b.id));
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        const sum = sorted[i].amount + sorted[j].amount;
+        if (sum > target + 1) break;
+        if (sum >= target - 1 && sorted[i].id !== sorted[j].id) emit(sorted[i], sorted[j]);
       }
-      if (matchedTxIds.has(tx.id)) break;
     }
+  };
+  for (const tx of txs) {
+    pairSum(tx.amount, invs.filter(inv => plausible(tx, inv)), (a, b) =>
+      groups.push({ txs: [tx], invs: [a, b].sort((x, y) => x.id.localeCompare(y.id)) }));
   }
-
-  // 2. Many-to-One Split Detection (Multiple Transactions -> 1 Invoice)
-  for (const inv of unmatchedInvoices) {
-    if (matchedInvIds.has(inv.id)) continue;
-
-    let availableTxs = unmatchedTransactions.filter((tx) => !matchedTxIds.has(tx.id));
-    if (availableTxs.length < 2) continue;
-
-    if (availableTxs.length > 30) {
-      const filtered = availableTxs.filter((tx) =>
-        tx.nameTokens.some((t) => inv.nameTokens.includes(t))
-      );
-      if (filtered.length >= 2) availableTxs = filtered;
-      else availableTxs = availableTxs.slice(0, 30);
-    }
-
-    for (let i = 0; i < availableTxs.length; i++) {
-      for (let j = i + 1; j < availableTxs.length; j++) {
-        const txA = availableTxs[i];
-        const txB = availableTxs[j];
-        const sumAmount = txA.amount + txB.amount;
-
-        if (Math.abs(inv.amount - sumAmount) <= 1.0) {
-          manyToOne.push({
-            entryId: `split_m21_${inv.id}_${txA.id}_${txB.id}`,
-            transactions: [txA, txB],
-            matchedInvoice: inv,
-            totalTransactionAmount: sumAmount,
-            invoiceAmount: inv.amount,
-            confidenceScore: 0.92,
-            explanation: `Combined Settlement: 2 separate transactions (₹${txA.amount.toLocaleString()} + ₹${txB.amount.toLocaleString()}) fully settle invoice ${inv.invoiceNumber} (₹${inv.amount.toLocaleString()})`,
-          });
-          matchedInvIds.add(inv.id);
-          matchedTxIds.add(txA.id);
-          matchedTxIds.add(txB.id);
-          break;
-        }
-      }
-      if (matchedInvIds.has(inv.id)) break;
-    }
+  for (const inv of invs) {
+    pairSum(inv.amount, txs.filter(tx => plausible(tx, inv)), (a, b) =>
+      groups.push({ txs: [a, b].sort((x, y) => x.id.localeCompare(y.id)), invs: [inv] }));
   }
-
+  const appearances = new Map<string, number>();
+  const groupKeys = (group: Group) => [
+    ...group.txs.map(tx => 'tx:' + tx.id), ...group.invs.map(inv => 'inv:' + inv.id),
+  ];
+  for (const group of groups) {
+    for (const key of groupKeys(group)) appearances.set(key, (appearances.get(key) || 0) + 1);
+  }
+  for (const group of groups) {
+    if (groupKeys(group).some(key => appearances.get(key) !== 1)) continue;
+    if (group.txs.length === 1) {
+      const [tx] = group.txs;
+      const [a, b] = group.invs;
+      oneToMany.push({
+        entryId: `split_12m_${tx.id}_${a.id}_${b.id}`,
+        transaction: tx, matchedInvoices: [a, b],
+        totalInvoiceAmount: a.amount + b.amount, transactionAmount: tx.amount,
+        confidenceScore: 0.94,
+        explanation: `Unique split: matching customer or invoice reference and nearby dates; invoices ${a.invoiceNumber} and ${b.invoiceNumber} settle this payment.`,
+      });
+    } else {
+      const [a, b] = group.txs;
+      const [inv] = group.invs;
+      manyToOne.push({
+        entryId: `split_m21_${inv.id}_${a.id}_${b.id}`,
+        transactions: [a, b], matchedInvoice: inv,
+        totalTransactionAmount: a.amount + b.amount, invoiceAmount: inv.amount,
+        confidenceScore: 0.92,
+        explanation: `Unique split: matching customer or invoice reference and nearby dates; two payments settle invoice ${inv.invoiceNumber}.`,
+      });
+    }
+    group.txs.forEach(tx => matchedTxIds.add(tx.id));
+    group.invs.forEach(inv => matchedInvIds.add(inv.id));
+  }
 
   return { oneToMany, manyToOne, matchedTxIds, matchedInvIds };
 }
