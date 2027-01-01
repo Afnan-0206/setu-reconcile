@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:split": "tsc --module commonjs --target es2022 --skipLibCheck --outDir .split-test-build tests/split-matches.test.ts && node --test .split-test-build/tests/split-matches.test.js"
   },
   "dependencies": {
     "clsx": "^2.1.1",
